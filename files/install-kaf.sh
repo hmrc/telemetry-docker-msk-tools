@@ -36,6 +36,9 @@ fetch_and_verify() {
   echo "${expected}  ${file}" | sha256sum --check --status || { echo "Checksum mismatch for ${1}" >&2; exit 1; }
 }
 
+export AWS_REGION="${AWS_REGION:-eu-west-2}"   # assumes the bucket is in London
+aws sts get-caller-identity
+
 fetch_and_verify "${KAF_ZIP}"
 unzip -o "${WORKDIR}/${KAF_ZIP}" -d /usr/bin
 chmod +x "/usr/bin/kaf-installer.sh"
