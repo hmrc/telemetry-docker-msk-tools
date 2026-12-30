@@ -12,14 +12,14 @@ trap 'rm --recursive --force "${WORKDIR}"' EXIT
 
 # Disable man-db triggers to speed up apt operations
 echo "Disabling man-db triggers"
-rm -rf /var/lib/man-db/auto-update
-mkdir -p /etc/dpkg/dpkg.cfg.d
+rm --recursive --force /var/lib/man-db/auto-update
+mkdir --parents /etc/dpkg/dpkg.cfg.d
 echo "path-exclude=/usr/share/man/*" > /etc/dpkg/dpkg.cfg.d/exclude-man-pages
 export DEBIAN_FRONTEND=noninteractive
-dpkg --configure -a --no-triggers
+dpkg --configure --pending --no-triggers
 sed --in-place 's|http://|https://|g' /etc/apt/sources.list.d/debian.sources
 apt-get update
-apt-get install --no-install-recommends --assume-yes awscli ca-certificates curl gpg unzip wget
+apt-get install --no-install-recommends --assume-yes awscli unzip wget
 
 wget -qO - https://packages.adoptium.net/artifactory/api/gpg/key/public | gpg --dearmor | tee /etc/apt/trusted.gpg.d/adoptium.gpg > /dev/null
 echo "deb https://packages.adoptium.net/artifactory/deb $(awk -F= '/^VERSION_CODENAME/{print$2}' /etc/os-release) main" | tee /etc/apt/sources.list.d/adoptium.list
@@ -28,8 +28,8 @@ echo "deb https://packages.adoptium.net/artifactory/deb $(awk -F= '/^VERSION_COD
 fetch_and_verify() {
   echo "Fetch, and verify '${1}'"
   local file="${WORKDIR}/${1}"
-  aws s3 cp --quiet "s3://${ARTIFACTS_BUCKET}/${1}" "${file}"
-  aws s3 cp --quiet "s3://${ARTIFACTS_BUCKET}/${1}.sha256" "${file}.sha256"
+  aws s3 cp --only-show-errors "s3://${ARTIFACTS_BUCKET}/${1}" "${file}"
+  aws s3 cp --only-show-errors "s3://${ARTIFACTS_BUCKET}/${1}.sha256" "${file}.sha256"
   local expected
   expected="$(awk 'NR==1 {print $1}' "${file}.sha256")"
   [[ "${expected}" =~ ^[0-9a-fA-F]{64}$ ]] || { echo "Expected checksum for ${1} is not a valid SHA-256: '${expected:0:80}'" >&2; exit 1; }
